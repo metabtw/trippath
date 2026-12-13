@@ -1,0 +1,44 @@
+{
+  "name": "@trippath/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "dev": "node ../../infrastructure/run-with-env.cjs ./node_modules/expo/bin/cli start",
+    "typecheck": "tsc --noEmit",
+    "export": "node ../../infrastructure/run-with-env.cjs ./node_modules/expo/bin/cli export"
+  },
+  "dependencies": {
+    "expo": "~58.1.2",
+    "expo-router": "~58.0.35",
+    "expo-constants": "~58.0.16",
+    "expo-linking": "~58.0.17",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-screens": "~4.31.0",
+    "react-native-safe-area-context": "~5.11.1",
+    "@tanstack/react-query": "5.108.7",
+    "@trippath/api-client": "workspace:*",
+    "@trippath/config": "workspace:*",
+    "@trippath/design-tokens": "workspace:*",
+    "@trippath/localization": "workspace:*",
+    "@trippath/types": "workspace:*",
+    "@supabase/supabase-js": "2.120.0",
+    "expo-secure-store": "~58.0.4",
+    "react-dom": "19.3.0",
+    "@expo/metro-runtime": "~58.0.19",
+    "@expo/log-box": "~58.0.16",
+    "@react-native/metro-config": "0.88.2",
+    "@expo/vector-icons": "15.1.1",
+    "expo-font": "~58.0.12",
+    "expo-crypto": "~58.0.9",
+    "expo-file-system": "~58.0.18",
+    "@trippath/validation": "workspace:*",
+    "expo-splash-screen": "~58.0.15",
+    "buffer": "6.0.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0"
+  }
+}

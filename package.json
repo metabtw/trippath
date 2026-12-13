@@ -1,0 +1,32 @@
+{
+  "name": "trippath",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build:packages": "pnpm -r --filter './packages/**' build",
+    "build": "pnpm build:packages && pnpm --filter @trippath/api build && pnpm --filter @trippath/web build",
+    "typecheck": "pnpm build:packages && pnpm -r typecheck",
+    "lint": "eslint .",
+    "test": "pnpm build:packages && node --test tests/*.test.cjs",
+    "test:integration": "node --env-file-if-exists=.env --test tests/*.integration.cjs",
+    "dev:api": "pnpm --filter @trippath/api dev",
+    "dev:web": "pnpm --filter @trippath/web dev",
+    "dev:mobile": "pnpm --filter @trippath/mobile dev",
+    "db:migrate": "node --env-file-if-exists=.env infrastructure/migrate.cjs",
+    "test:e2e": "node --env-file-if-exists=.env ./node_modules/@playwright/test/cli.js test",
+    "setup:local": "node infrastructure/bootstrap-local.cjs"
+  },
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "@playwright/test": "1.66.0"
+  }
+}
