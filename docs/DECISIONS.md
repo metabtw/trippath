@@ -14,3 +14,6 @@
 | Web dilleri kullanıcı tercihiyle seçilir | İlk teslimatta tek kanonik URL ve EN varsayılanı korunur. Yerelleştirilmiş SEO URL’leri ayrı bir iyileştirme. |
 | Native UI ve web UI ayrı | Tasarım tokenları ortak. İlk Expo akışları platformun yerel StyleSheet ve form bileşenleriyle uyumlu. NativeWind, gelişmiş hareket ve MapLibre Native dev-client birlikte doğrulanacak. |
 | Keşif listesi gerçek yayın sırasına dayanır | Yapay popülerlik üretmeden küçük toplulukta açıklanabilir sıralama sağlar. Sosyal sinyaller gerçek etkileşimlerle eklenecek. |
+| Mobil paket kimliği | Expo, Android ve iOS için `com.metabtw.trippath` kullanır. Mağaza hesaplarında kimlik uygunluğu yayın öncesi doğrulanır. |
+| Açık tema metin kontrastı | Küçük ikincil metin ve hata metinleri, açık zeminlerde okunabilirlik için marka örneğinden daha koyu ton kullanır. |
+| Expo fingerprint bağımlılığı | `minimatch` düzeltmesi yalnızca Expo fingerprint zincirine sınırlandı. [GitHub güvenlik bildirimi](https://github.com/advisories/GHSA-g3hv-75wg-m249) |

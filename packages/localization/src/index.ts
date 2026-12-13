@@ -6,7 +6,7 @@ export const messages = {
     explore: 'Explore', saved: 'Saved', signIn: 'Sign in', join: 'Join TripPath', create: 'Create a trip',
     home: 'Home', planned: 'Planned', in_progress: 'In progress', completed: 'Completed', loading: 'Loading routes…',
     empty: 'No published routes match your search.', unavailable: 'Routes are temporarily unavailable.',
-    retry: 'Try again', search: 'Search routes', searchPlaceholder: 'City, country, or route name',
+    retry: 'Try again', search: 'Search routes', searchPlaceholder: 'City, country, or route',
     regionEyebrow: 'THE TRAVEL COMMUNITY', heroFirst: 'See the world', heroSecond: 'through their routes.',
     heroText: 'Find real itineraries shared by travelers. See where they went, what they spent, and make the route your own.',
     heroAction: 'Explore routes', location: 'Manarola, Italy', latest: 'Latest routes',

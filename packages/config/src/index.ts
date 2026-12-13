@@ -4,5 +4,4 @@ export const brand = {
   trTagline: 'Yerleri keşfetmekle kalma. İnsanların onları nasıl gezdiğini keşfet.',
   shortTagline: 'Explore. Experience. Share.',
   scheme: 'trippath',
-  mark: 'compass',
 } as const

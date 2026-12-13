@@ -6,6 +6,7 @@
 | --- | --- |
 | `pnpm typecheck` | Ortak paketler, NestJS, Next.js ve Expo strict TypeScript |
 | `pnpm lint` | Depo kuralları ve statik hatalar |
+| `pnpm audit --prod` | Kilitli üretim bağımlılıklarının güncel güvenlik bildirimi taraması |
 | `pnpm test` | Bütçe, para birimi, slug, taslak ve kamusal görünürlük kuralları |
 | `pnpm test:integration` | Yerel GoTrue ve Mailpit ile doğrulanmış kullanıcılar, PostGIS durakları, draft/publish, işlem çakışması, yetkisiz istek, cursor, kaynak ve Travel Mode |
 | `pnpm test:e2e` | Gerçek web kaydı ve e-posta, profil, taslak, harcama, yayınlama, ikinci kullanıcının keşfi ve uyarlaması, EN/TR |

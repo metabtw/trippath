@@ -9,8 +9,8 @@
     "export": "node ../../infrastructure/run-with-env.cjs ./node_modules/expo/bin/cli export"
   },
   "dependencies": {
-    "expo": "~58.1.2",
-    "expo-router": "~58.0.35",
+    "expo": "~58.1.3",
+    "expo-router": "~58.1.0",
     "expo-constants": "~58.0.16",
     "expo-linking": "~58.0.17",
     "expo-status-bar": "~58.0.6",

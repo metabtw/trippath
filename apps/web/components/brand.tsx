@@ -1,10 +1,11 @@
 import Link from 'next/link'
-import { Compass } from 'lucide-react'
+import Image from 'next/image'
+import logo from '../../../packages/config/assets/icon.png'
 import { brand } from '@trippath/config'
 
 export function Brand({ light = false }: { light?: boolean }) {
   return <Link href="/" className={light ? 'brand brand-light' : 'brand'}>
-    <span className="brand-mark"><Compass size={22} strokeWidth={2.15} aria-hidden /></span>
+    <Image className="brand-mark" src={logo} width={39} height={39} alt="" />
     <span>{brand.name}</span>
   </Link>
 }

@@ -6,7 +6,7 @@
 
 ## Web ve API
 
-Web’i Vercel’de monorepo kökünden kur. Proje dizini `apps/web`. Kuruluma kökteki workspace’i dahil et ve ortak paketleri web build’den önce derle. Web; `TRIPPATH_API_URL`, `TRIPPATH_SITE_URL`, `SUPABASE_URL` ve `SUPABASE_PUBLISHABLE_KEY` ortam değişkenlerini kullanır. `TRIPPATH_INDEXABLE=true` yalnızca kanonik HTTPS alanında etkinleştirilir. Lisanslı ve istemciye açık MapLibre stil URL’si için `TRIPPATH_PUBLIC_MAP_STYLE_URL` kullanılabilir.
+Web’i Vercel’de monorepo kökünden kur. Proje dizini `apps/web`. Kuruluma kökteki workspace’i dahil et ve ortak paketleri web build’den önce derle. Web uygulaması `TRIPPATH_API_URL`, `TRIPPATH_SITE_URL`, `SUPABASE_URL` ve `SUPABASE_PUBLISHABLE_KEY` ortam değişkenlerini kullanır. `TRIPPATH_INDEXABLE=true` yalnızca kanonik HTTPS alanında etkinleştirilir. Lisanslı ve istemciye açık MapLibre stil URL’si için `TRIPPATH_PUBLIC_MAP_STYLE_URL` kullanılabilir.
 
 API image `docker build -f infrastructure/api.Dockerfile -t trippath-api .` ile oluşturulur. Çalıştırmadan önce yönetilen PostgreSQL’de PostGIS ve migration’ları etkinleştir. Başlatma değişkenleri `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `API_HOST` ve `API_PORT`. TLS reverse proxy, güvenli ağ ve az yetkili uygulama DB rolü barındırma ortamında yapılandırılır.
 

@@ -55,6 +55,13 @@ test('travelers verify email, publish a route, and independently save and remix 
     await expect(authorPage.getByRole('heading', { name: 'Galata Tower' })).toBeVisible()
     await expect(authorPage.getByText('Partial total based on the expenses shared.')).toBeVisible()
 
+    const canonical = await authorPage.locator('link[rel="canonical"]').getAttribute('href')
+    expect(canonical).toBe(authorPage.url())
+    const graphUrl = await authorPage.locator('meta[property="og:image"]').getAttribute('content')
+    const graph = await authorPage.request.get(graphUrl)
+    expect(graph.ok()).toBeTruthy()
+    expect(graph.headers()['content-type']).toBe('image/png')
+
     await join(readerPage, reader, 'Second traveler')
     await readerPage.goto(draftUrl)
     await expect(readerPage.getByRole('heading', { name: 'This page is unavailable' })).toBeVisible()
@@ -71,6 +78,12 @@ test('travelers verify email, publish a route, and independently save and remix 
     await expect(readerPage.getByLabel('Experience status')).toHaveValue('planned')
     await readerPage.getByRole('button', { name: 'Review & publish' }).click()
     await expect(readerPage.getByLabel('Trip visibility')).toHaveValue('private')
+
+    await authorPage.goto(draftUrl)
+    await authorPage.getByRole('button', { name: 'Unpublish and edit' }).click()
+    await expect(authorPage.getByRole('heading', { name: 'Trip info' })).toBeVisible()
+    expect((await readerPage.request.get(graphUrl)).status()).toBe(404)
+
   } finally {
     await Promise.all([authorPage.close(), readerPage.close()])
     await cleanup([author, reader])
