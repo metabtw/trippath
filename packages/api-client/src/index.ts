@@ -1,4 +1,4 @@
-import type { CursorPage, Experience, PublicTrip, TripSummary } from '@trippath/types'
+import type { CursorPage, Experience, PublicTrip, RouteLocale, TripSummary } from '@trippath/types'
 
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) {
@@ -28,12 +28,12 @@ export async function apiRequest<T>(base: string, path: string, options: Request
   }
 }
 
-export function listTrips(base: string, params: { q?: string; experience?: Experience; cursor?: string; limit?: string; country?: string; city?: string; author?: string } = {}, signal?: AbortSignal) {
+export function listTrips(base: string, params: { locale?: RouteLocale; q?: string; experience?: Experience; cursor?: string; limit?: string; country?: string; city?: string; author?: string } = {}, signal?: AbortSignal) {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) if (value) query.set(key, value)
   return apiRequest<CursorPage<TripSummary>>(base, '/trips?' + query.toString(), { signal, cache: 'no-store' })
 }
 
-export function readTrip(base: string, slug: string, signal?: AbortSignal) {
-  return apiRequest<PublicTrip>(base, '/trips/' + encodeURIComponent(slug), { signal, cache: 'no-store' })
+export function readTrip(base: string, slug: string, signal?: AbortSignal, locale: RouteLocale = 'en') {
+  return apiRequest<PublicTrip>(base, '/trips/' + encodeURIComponent(slug) + '?locale=' + locale, { signal, cache: 'no-store' })
 }

@@ -5,8 +5,8 @@ Yerel Swagger UI `http://127.0.0.1:4000/docs`, JSON şeması `/docs-json`. REST 
 | Yöntem ve yol | Erişim | İşlem |
 | --- | --- | --- |
 | GET `/health` | Herkes | API liveness |
-| GET `/trips` | Herkes | Yayın sırasına göre cursor listesi, `q`, `experience`, `country`, `city`, `author`, `limit` |
-| GET `/trips/:slug` | Herkes | Kamusal rota, yazar, sıralı gün/durak, izinli harcamalar ve kaynak |
+| GET `/trips` | Herkes | Yayın sırasına göre cursor listesi, `q`, `experience`, `country`, `city`, `author`, `locale`, `limit` |
+| GET `/trips/:slug` | Herkes | Kamusal rota, yazar, sıralı gün/durak, izinli harcamalar, kaynak ve isteğe bağlı `locale` |
 | GET `/destinations`, `/destinations/:country`, `/destinations/:country/:city` | Herkes | Yayınlanmış rotalardan türetilen destinasyonlar |
 | GET `/profiles/by-username/:username` | Herkes | Kamusal profil ve istatistikleri |
 | GET, PUT `/profiles/me` | Doğrulanmış üye | Profil kaydı |
@@ -18,6 +18,8 @@ Yerel Swagger UI `http://127.0.0.1:4000/docs`, JSON şeması `/docs-json`. REST 
 | POST `/trips/:id/remix` | Doğrulanmış üye | Görülebilen rotadan özel plan üret |
 | GET `/me/saved` | Doğrulanmış üye | Cursor ile kaydedilen ve hâlâ görülebilen rotalar |
 | GET, PUT, DELETE `/me/saved/:id` | Doğrulanmış üye | Kayıt durumunu oku, ekle veya kaldır |
+
+Hazır TripPath planları `author: null` ve `experience: "planned"` döndürür. İstemciler `locale=tr` ile bu planların Türkçe metinlerini okuyabilir, kaydedilenlerde gösterebilir veya özel taslağa uyarlayabilir.
 
 Korunan yollar `Authorization: Bearer <access-token>` bekler. `packages/types` yanıt tiplerini ve `packages/validation` girdi sınırlarını sağlar. PUT taslak gövdesi bütün geziyi ve okunan `version` değerini içerir. POST publish gövdesi `{ "version": 4 }` biçimindedir. Gezi ilerlemesi PATCH gövdesi `stopId` ve `status` alanlarını bekler. Durumlar `pending`, `visited`, `skipped`.
 

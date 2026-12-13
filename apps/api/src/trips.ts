@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common'
-import { sql } from 'drizzle-orm'
-import type { CursorPage, Destination, DestinationDetail, Expense, OwnedTrip, Profile, PublicProfile, PublicTrip, TripDay, TripDraft, TripProgress, TripSummary, VisitStatus } from '@trippath/types'
+import { sql, type SQL } from 'drizzle-orm'
+import type { CursorPage, Destination, DestinationDetail, Expense, OwnedTrip, Profile, PublicProfile, PublicTrip, RouteLocale, TripDay, TripDraft, TripProgress, TripSummary, VisitStatus } from '@trippath/types'
 import { cursorSchema, listSchema, publishSchema, slugify, summarizeExpenses } from '@trippath/validation'
 import type { z } from 'zod'
 import { Database } from './database.js'
@@ -11,14 +11,15 @@ interface OwnedRow extends Omit<OwnedTrip, 'slug' | 'days' | 'expenses'>, Record
 interface PublicRow extends Record<string, unknown> {
   id: string
   title: string
+  canonicalTitle: string
   description: string
   city: string
   country: string
   experience: TripSummary['experience']
   startDate: string | null
   endDate: string | null
-  username: string
-  displayName: string
+  username: string | null
+  displayName: string | null
   travelers: number
   currency: string
   expensesComplete: boolean
@@ -33,11 +34,21 @@ const ownedColumns = sql`
   end_date::text AS "endDate", experience, visibility, travelers, currency,
   share_expenses AS "shareExpenses", expenses_complete AS "expensesComplete", publication, version
 `
-const publiclyVisible = sql`t.publication = 'published' AND t.visibility = 'public' AND p.visibility = 'public'`
+const published = sql`t.publication = 'published' AND t.visibility = 'public'`
+const publiclyVisible = sql`${published} AND (t.guide_key IS NOT NULL OR p.visibility = 'public')`
 const shareableStop = sql`NOT s.sensitive AND (t.experience = 'completed' OR s.category NOT IN ('hotel', 'hostel'))`
 const shareableExpense = sql`t.share_expenses AND (t.experience = 'completed' OR e.category <> 'accommodation')`
-const publicFields = sql`
-  t.id, t.title, t.description, t.city, t.country, t.experience,
+function localized(locale: RouteLocale, original: SQL, translation: SQL) {
+  return locale === 'tr' ? sql`coalesce(${translation}, ${original})` : original
+}
+
+function publicFields(locale: RouteLocale) {
+  return sql`
+  t.id, t.title AS "canonicalTitle", t.experience,
+  ${localized(locale, sql`t.title`, sql`t.content_tr->>'title'`)} AS title,
+  ${localized(locale, sql`t.description`, sql`t.content_tr->>'description'`)} AS description,
+  ${localized(locale, sql`t.city`, sql`t.content_tr->>'city'`)} AS city,
+  ${localized(locale, sql`t.country`, sql`t.content_tr->>'country'`)} AS country,
   CASE WHEN t.experience = 'completed' THEN t.start_date::text END AS "startDate",
   CASE WHEN t.experience = 'completed' THEN t.end_date::text END AS "endDate",
   t.travelers, t.currency, p.username, p.display_name AS "displayName",
@@ -51,12 +62,13 @@ const publicFields = sql`
   (SELECT count(*)::int FROM trippath.days d JOIN trippath.stops s ON s.day_id = d.id
     WHERE d.trip_id = t.id AND ${shareableStop}) AS "stopCount",
   ARRAY(SELECT amount_minor FROM trippath.expenses e WHERE e.trip_id = t.id AND ${shareableExpense}) AS amounts
-`
+  `
+}
 
 function summary(row: PublicRow): TripSummary {
   return {
-    id: row.id, slug: tripSlug(row.title, row.id), title: row.title, city: row.city, country: row.country,
-    experience: row.experience, author: { username: row.username, displayName: row.displayName },
+    id: row.id, slug: tripSlug(row.canonicalTitle, row.id), title: row.title, city: row.city, country: row.country,
+    experience: row.experience, author: row.username && row.displayName ? { username: row.username, displayName: row.displayName } : null,
     dayCount: row.dayCount, stopCount: row.stopCount,
     budget: row.amounts.length ? {
       ...summarizeExpenses(row.amounts, row.travelers), currency: row.currency, complete: row.expensesComplete,
@@ -67,19 +79,22 @@ function summary(row: PublicRow): TripSummary {
 type Transaction = Parameters<Parameters<Database['db']['transaction']>[0]>[0]
 type Connection = Database['db'] | Transaction
 
-async function itinerary(db: Connection, id: string, publicOnly: boolean) {
+async function itinerary(db: Connection, id: string, publicOnly: boolean, locale: RouteLocale = 'en') {
+  const dayTitle = localized(locale, sql`d.title`, sql`d.content_tr->>'title'`)
+  const stopName = localized(locale, sql`s.name`, sql`s.content_tr->>'name'`)
+  const stopNotes = localized(locale, sql`s.notes`, sql`s.content_tr->>'notes'`)
   const stopVisibility = publicOnly ? sql`AND ${shareableStop}` : sql``
   // Omit day titles with hidden stops because authors may include sensitive information there.
   const title = publicOnly ? sql`CASE WHEN EXISTS (
     SELECT 1 FROM trippath.stops s WHERE s.day_id = d.id AND NOT (${shareableStop})
-  ) THEN '' ELSE d.title END` : sql`d.title`
+  ) THEN '' ELSE ${dayTitle} END` : dayTitle
   const days = await db.execute<TripDay & Record<string, unknown>>(sql`
     SELECT d.id, ${title} AS title, details.stops
     FROM trippath.days d JOIN trippath.trips t ON t.id = d.trip_id
     CROSS JOIN LATERAL (
       SELECT coalesce(jsonb_agg(jsonb_build_object(
-        'id', s.id, 'name', s.name, 'category', s.category, 'time', to_char(s.visit_time, 'HH24:MI'),
-        'notes', s.notes, 'rating', s.rating, 'sensitive', s.sensitive,
+        'id', s.id, 'name', ${stopName}, 'category', s.category, 'time', to_char(s.visit_time, 'HH24:MI'),
+        'notes', ${stopNotes}, 'rating', s.rating, 'sensitive', s.sensitive,
         'coordinates', CASE WHEN s.coordinates IS NOT NULL THEN jsonb_build_object(
           'latitude', ST_Y(s.coordinates::geometry), 'longitude', ST_X(s.coordinates::geometry)
         ) END
@@ -177,8 +192,8 @@ export class Trips {
     }
     const point = input.cursor ? parse(cursorSchema, cursor) : null
     const { rows } = await this.database.db.execute<PublicRow>(sql`
-      SELECT ${publicFields}
-      FROM trippath.trips t JOIN trippath.profiles p ON p.id = t.author_id
+      SELECT ${publicFields(input.locale)}
+      FROM trippath.trips t LEFT JOIN trippath.profiles p ON p.id = t.author_id
       WHERE ${publiclyVisible}
         ${savedFor ? sql`AND EXISTS (
           SELECT 1 FROM trippath.saved_trips s WHERE s.trip_id = t.id AND s.user_id = ${savedFor}
@@ -201,21 +216,21 @@ export class Trips {
     }
   }
 
-  async publicTrip(id: string): Promise<PublicTrip> {
+  async publicTrip(id: string, locale: RouteLocale): Promise<PublicTrip> {
     return this.database.db.transaction(async tx => {
       const { rows: [row] } = await tx.execute<PublicRow>(sql`
-        SELECT ${publicFields} FROM trippath.trips t JOIN trippath.profiles p ON p.id = t.author_id
+        SELECT ${publicFields(locale)} FROM trippath.trips t LEFT JOIN trippath.profiles p ON p.id = t.author_id
         WHERE t.id = ${id} AND ${publiclyVisible}
       `)
       if (!row) throw new NotFoundException()
-      const { rows: [source] } = await tx.execute<{ id: string; title: string; display_name: string }>(sql`
+      const { rows: [source] } = await tx.execute<{ id: string; title: string; display_name: string | null }>(sql`
         SELECT t.id, t.title, p.display_name
         FROM trippath.trips child JOIN trippath.trips t ON t.id = child.parent_id
-        JOIN trippath.profiles p ON p.id = t.author_id WHERE child.id = ${id} AND ${publiclyVisible}
+        LEFT JOIN trippath.profiles p ON p.id = t.author_id WHERE child.id = ${id} AND ${publiclyVisible}
       `)
       return {
         ...summary(row), description: row.description, startDate: row.startDate, endDate: row.endDate,
-        days: await itinerary(tx, id, true), expenses: await expenses(tx, id, true),
+        days: await itinerary(tx, id, true, locale), expenses: await expenses(tx, id, true),
         source: source ? { slug: tripSlug(source.title, source.id), author: source.display_name } : null,
       }
     }, { isolationLevel: 'repeatable read', accessMode: 'read only' })
@@ -377,24 +392,34 @@ export class Trips {
     return { id }
   }
 
-  async remix(user: string, sourceId: string) {
+  async remix(user: string, sourceId: string, locale: RouteLocale) {
     return this.database.db.transaction(async tx => {
-      const { rows: [source] } = await tx.execute<Pick<OwnedTrip, 'title' | 'country' | 'city' | 'currency'> & Record<string, unknown>>(sql`
-        SELECT t.title, t.country, t.city, t.currency FROM trippath.trips t
-        JOIN trippath.profiles p ON p.id = t.author_id WHERE t.id = ${sourceId} AND ${publiclyVisible} FOR SHARE OF t, p
+      const { rows: [source] } = await tx.execute<{
+        title: string; city: string; country: string; currency: string; description: string; guide: boolean
+      }>(sql`
+        SELECT ${localized(locale, sql`t.title`, sql`t.content_tr->>'title'`)} AS title,
+          t.country, t.city, t.currency, t.guide_key IS NOT NULL AS guide,
+          ${localized(locale, sql`t.description`, sql`t.content_tr->>'description'`)} AS description
+        FROM trippath.trips t WHERE t.id = ${sourceId} AND ${published}
+          AND (t.guide_key IS NOT NULL OR EXISTS (
+            SELECT 1 FROM trippath.profiles p WHERE p.id = t.author_id AND p.visibility = 'public' FOR SHARE
+          ))
+        FOR SHARE OF t
       `)
       if (!source) throw new NotFoundException()
       const { rows: [trip] } = await tx.execute<{ id: string }>(sql`
-        INSERT INTO trippath.trips(author_id, parent_id, title, country, city, currency, country_key, city_key)
+        INSERT INTO trippath.trips(author_id, parent_id, title, country, city, currency, country_key, city_key, description)
         SELECT id, ${sourceId}, ${source.title}, ${source.country}, ${source.city}, ${source.currency},
-          ${slugify(source.country)}, ${slugify(source.city)}
+          ${slugify(source.country)}, ${slugify(source.city)}, ${source.guide ? source.description : ''}
         FROM trippath.profiles WHERE id = ${user} RETURNING id
       `)
       if (!trip) throw new ConflictException('Create your profile first')
-      const copied = (await itinerary(tx, sourceId, true)).map(day => ({
+      const copied = (await itinerary(tx, sourceId, true, locale)).map(day => ({
         id: randomUUID(),
-        title: '',
-        stops: day.stops.map(stop => ({ ...stop, id: randomUUID(), time: null, notes: '', rating: null })),
+        title: source.guide ? day.title : '',
+        stops: day.stops.map(stop => ({
+          ...stop, id: randomUUID(), time: source.guide ? stop.time : null, notes: source.guide ? stop.notes : '', rating: null,
+        })),
       }))
       await writeItinerary(tx, trip.id, copied)
       return trip
@@ -422,7 +447,7 @@ export class Trips {
   async destinations() {
     const { rows } = await this.database.db.execute<Destination & Record<string, unknown>>(sql`
       SELECT t.country_key AS key, min(t.country) AS name, count(*)::int AS "routeCount"
-      FROM trippath.trips t JOIN trippath.profiles p ON p.id = t.author_id
+      FROM trippath.trips t LEFT JOIN trippath.profiles p ON p.id = t.author_id
       WHERE ${publiclyVisible} AND t.country_key <> ''
       GROUP BY t.country_key ORDER BY count(*) DESC, t.country_key LIMIT 250
     `)
@@ -432,7 +457,7 @@ export class Trips {
   async destination(countryKey: string, cityKey?: string): Promise<DestinationDetail> {
     const { rows } = await this.database.db.execute<Destination & { countryName: string } & Record<string, unknown>>(sql`
       SELECT t.city_key AS key, min(t.city) AS name, min(t.country) AS "countryName", count(*)::int AS "routeCount"
-      FROM trippath.trips t JOIN trippath.profiles p ON p.id = t.author_id
+      FROM trippath.trips t LEFT JOIN trippath.profiles p ON p.id = t.author_id
       WHERE ${publiclyVisible} AND t.country_key = ${countryKey}
       GROUP BY t.city_key ORDER BY count(*) DESC, t.city_key
     `)
@@ -458,7 +483,7 @@ export class Trips {
     if (saved) {
       const result = await this.database.db.execute(sql`
         INSERT INTO trippath.saved_trips(user_id, trip_id)
-        SELECT reader.id, t.id FROM trippath.trips t JOIN trippath.profiles p ON p.id = t.author_id
+        SELECT reader.id, t.id FROM trippath.trips t LEFT JOIN trippath.profiles p ON p.id = t.author_id
         JOIN trippath.profiles reader ON reader.id = ${user}
         WHERE t.id = ${id} AND ${publiclyVisible}
         ON CONFLICT (user_id, trip_id) DO UPDATE SET trip_id = EXCLUDED.trip_id

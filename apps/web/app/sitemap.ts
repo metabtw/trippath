@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const country = encodeURIComponent(slugify(trip.country))
       const city = encodeURIComponent(slugify(trip.city))
       paths.add('/trip/' + encodeURIComponent(trip.slug))
-      paths.add('/u/' + trip.author.username)
+      if (trip.author) paths.add('/u/' + trip.author.username)
       if (country) paths.add('/destinations/' + country)
       if (country && city) paths.add('/destinations/' + country + '/' + city)
     }

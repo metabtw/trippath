@@ -32,7 +32,7 @@ pnpm dev:web
 | Swagger | http://127.0.0.1:4000/docs |
 | Geliştirme e-postaları | http://127.0.0.1:54324 |
 
-Yerel hesap kayıt ve parola sıfırlama bağlantıları Mailpit’e düşer. Boş veritabanı, yayınlanmış rota olmayana dek boş keşif ekranı gösterir.
+Yerel hesap kayıt ve parola sıfırlama bağlantıları Mailpit’e düşer. Migration’lar, Keşfet ekranına TripPath’in Türkiye’den 5 ve diğer ülkelerden 10 hazır gezi planını ekler. Planlar İngilizce ve Türkçe hazırlanmıştır. Durakları ve önerilen saatleri inceleyebilir, oturum açarak planı kaydedebilir veya özel bir taslağa uyarlayabilirsin.
 
 Mobil geliştirme için Expo ortamında `pnpm dev:mobile` çalıştır. Android emülatörü veya fiziksel cihaz kullanıyorsan cihazın erişebileceği API, web ve Auth adreslerini `.env` içindeki `EXPO_PUBLIC_*` değişkenlerinde belirt. İmzalı Android ve iOS doğrulamaları için [Dağıtım](docs/DEPLOYMENT.md) bölümüne bak.
 

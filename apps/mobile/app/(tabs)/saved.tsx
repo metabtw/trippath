@@ -6,12 +6,16 @@ import { Loading, Screen, SignInPrompt } from '../../components/ui'
 import { RouteCards } from '../../components/routes'
 
 export default function Saved() {
-  const { text, copy, session, initializing } = useMobile()
+  const { text, copy, session, initializing, locale } = useMobile()
   const saved = useInfiniteQuery({
-    queryKey: ['member', session?.user.id, 'saved'],
+    queryKey: ['member', session?.user.id, 'saved', locale],
     enabled: Boolean(session),
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => member<CursorPage<TripSummary>>('/me/saved' + (pageParam ? '?cursor=' + encodeURIComponent(pageParam) : '')),
+    queryFn: ({ pageParam }) => {
+      const query = new URLSearchParams({ locale })
+      if (pageParam) query.set('cursor', pageParam)
+      return member<CursorPage<TripSummary>>('/me/saved?' + query.toString())
+    },
     getNextPageParam: page => page.nextCursor ?? undefined,
   })
   return <Screen title={text.saved}>

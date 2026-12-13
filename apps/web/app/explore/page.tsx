@@ -13,7 +13,7 @@ export default async function Explore({ searchParams }: { searchParams: Promise<
   const q = typeof input.q === 'string' ? input.q.trim().slice(0, 120) : ''
   const experience = (['planned', 'in_progress', 'completed'] as const).find(value => value === input.experience)
   const cursor = typeof input.cursor === 'string' ? input.cursor : undefined
-  const result = await loadTrips({ q, experience, cursor })
+  const result = await loadTrips({ q, experience, cursor, limit: '18' })
   function href(query: string, state?: Experience, pointer?: string) {
     const params = new URLSearchParams()
     if (query) params.set('q', query)

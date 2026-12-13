@@ -19,7 +19,7 @@ export default async function OpenGraph({ params }: { params: Promise<{ slug: st
         <span style={{ color: colors.primary, fontSize: 38 }}>{trip.city}, {trip.country}</span>
         <span style={{ fontSize: title.length > 54 ? 60 : 78, lineHeight: 1.13, fontWeight: 700 }}>{title.length > 100 ? title.slice(0, 100).join('') + '…' : trip.title}</span>
       </div>
-      <span style={{ fontSize: 26, color: colors.textSecondary }}>{trip.author.displayName}</span>
+      <span style={{ fontSize: 26, color: colors.textSecondary }}>{trip.author?.displayName ?? brand.name}</span>
     </div>,
     { ...size, headers: { 'Cache-Control': 'no-store' } },
   )

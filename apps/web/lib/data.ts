@@ -2,6 +2,7 @@ import { ApiError, apiRequest, listTrips, readTrip } from '@trippath/api-client'
 import type { DestinationDetail, Profile, PublicProfile, TripSummary } from '@trippath/types'
 import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
+import { language } from './locale'
 import { apiUrl } from './site'
 
 export function authenticated<T>(token: string, path: string, options: RequestInit = {}) {
@@ -12,7 +13,7 @@ export function authenticated<T>(token: string, path: string, options: RequestIn
 
 export async function loadTrips(params: Parameters<typeof listTrips>[1] = {}) {
   try {
-    return { ...(await listTrips(apiUrl(), params)), unavailable: false }
+    return { ...(await listTrips(apiUrl(), { locale: await language(), ...params })), unavailable: false }
   } catch (error) {
     if (error instanceof ApiError && error.status === 400) {
       return { items: [] as TripSummary[], nextCursor: null, unavailable: false }
@@ -30,7 +31,9 @@ async function publicOrNotFound<T>(request: Promise<T>): Promise<T> {
   }
 }
 
-export const publicTrip = cache((slug: string) => publicOrNotFound(readTrip(apiUrl(), slug)))
+export const publicTrip = cache(async (slug: string) =>
+  publicOrNotFound(readTrip(apiUrl(), slug, undefined, await language())),
+)
 
 export const publicProfile = cache((username: string) => publicOrNotFound(apiRequest<PublicProfile>(apiUrl(),
   '/profiles/by-username/' + encodeURIComponent(username), { cache: 'no-store' },

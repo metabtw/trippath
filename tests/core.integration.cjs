@@ -152,4 +152,52 @@ test('a verified traveler can publish, discover, save, and privately remix real 
   assert.equal(ok(await request('/trips/' + remixId)).source, null)
   assert.deepEqual(ok(await request('/me/saved', { token: readerToken })).items, [])
   assert.equal((await request('/trips/' + tripId + '/remix', { token: readerToken, method: 'POST' })).status, 404)
+
+  const guide = ok(await request('/trips?city=trabzon&locale=tr')).items.find(item => item.author === null)
+  assert.equal((await request('/me/trips/' + guide.id, { token: readerToken })).status, 404)
+  ok(await request('/me/saved/' + guide.id, { token: readerToken, method: 'PUT' }))
+  assert.equal(ok(await request('/me/saved?locale=tr', { token: readerToken })).items[0].title, guide.title)
+  const guideRemixId = ok(await request('/trips/' + guide.id + '/remix?locale=tr', { token: readerToken, method: 'POST' }), 201).id
+  const guideDraft = ok(await request('/me/trips/' + guideRemixId, { token: readerToken }))
+  assert.equal(guideDraft.title, guide.title)
+  assert.equal(guideDraft.visibility, 'private')
+  assert.equal(guideDraft.experience, 'planned')
+  assert.equal(guideDraft.days[1].stops[1].name, 'Sümela Manastırı')
+  assert.ok(guideDraft.days[1].stops[1].notes)
+  assert.equal(guideDraft.days[1].stops[1].rating, null)
+  assert.equal((await request('/trips/' + guideRemixId)).status, 404)
+})
+
+test('the curated catalogue contains 5 Turkish and 10 international plans', async () => {
+  localOnly()
+  const list = ok(await request('/trips?limit=50&locale=tr'))
+  const guides = list.items.filter(route => route.author === null)
+  assert.equal(guides.length, 15)
+  assert.equal(guides.filter(route => route.country === 'Türkiye').length, 5)
+  assert.equal(new Set(guides.filter(route => route.country !== 'Türkiye').map(route => route.country)).size, 10)
+  assert.equal(guides.reduce((total, route) => total + route.stopCount, 0), 124)
+  for (const route of guides) {
+    assert.equal(route.experience, 'planned')
+    assert.equal(route.budget, null)
+    assert.ok(route.dayCount >= 2)
+    assert.ok(route.title.includes('turu'))
+  }
+
+  const [trabzon] = ok(await request('/trips?city=trabzon&locale=tr')).items
+  const route = ok(await request('/trips/' + trabzon.slug + '?locale=tr'))
+  assert.equal(route.days.length, 3)
+  const sumela = route.days[1].stops.find(stop => stop.name === 'Sümela Manastırı')
+  assert.ok(sumela?.coordinates && sumela.notes)
+  assert.ok(route.days[2].stops.some(stop => stop.name.startsWith('Uzungöl')))
+  assert.equal(route.startDate, null)
+  assert.deepEqual(route.expenses, [])
+
+  const query = new URLSearchParams({ q: 'Moskova' })
+  const moscow = ok(await request('/trips?' + query)).items.find(item => item.author === null)
+  assert.match(moscow.title, /^Moscow tour/)
+  const translated = ok(await request('/trips/' + moscow.slug + '?locale=tr'))
+  assert.equal(translated.slug, moscow.slug)
+  assert.match(translated.title, /^Moskova turu/)
+  assert.equal(translated.days[0].stops[0].name, 'Kızıl Meydan')
+  assert.equal(translated.days[0].stops[0].rating, null)
 })

@@ -11,7 +11,7 @@ import { RouteCards } from '../../components/routes'
 
 export default function Home() {
   const { locale, text } = useMobile()
-  const trips = useQuery({ queryKey: ['public', 'trips', 'latest'], queryFn: ({ signal }) => listTrips(apiUrl, { limit: '12' }, signal) })
+  const trips = useQuery({ queryKey: ['public', 'trips', 'latest', locale], queryFn: ({ signal }) => listTrips(apiUrl, { limit: '12', locale }, signal) })
   return <Screen title={brand.name} subtitle={locale === 'tr' ? brand.trTagline : brand.tagline}>
     <View style={styles.figure}>
       <Image source={coast} style={styles.image} accessibilityLabel={text.location} />

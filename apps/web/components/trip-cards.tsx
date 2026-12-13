@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, CalendarDays, MapPin, Route, SearchX, WifiOff } from 'lucide-react'
+import { brand } from '@trippath/config'
 import type { TripSummary } from '@trippath/types'
 import { countLabel, money } from '../lib/format'
 import { vocabulary } from '../lib/locale'
@@ -28,7 +29,7 @@ export async function TripCards({ trips, unavailable = false, emptyAction }: {
       </div>
       <p className="location-line"><MapPin size={15} aria-hidden />{trip.city}, {trip.country}</p>
       <h3><Link className="card-hit-area" href={'/trip/' + encodeURIComponent(trip.slug)}>{trip.title}</Link></h3>
-      <p className="trip-author">{copy('By ', 'Yazan ')}{trip.author.displayName}</p>
+      <p className="trip-author">{trip.author ? copy('By ', 'Yazan ') + trip.author.displayName : brand.name + ' · ' + text.guide}</p>
       <div className="trip-card-meta">
         <span><CalendarDays size={15} aria-hidden />{countLabel(trip.dayCount, locale, 'day', 'days', 'gün')}</span>
         <span><MapPin size={15} aria-hidden />{countLabel(trip.stopCount, locale, 'stop', 'stops', 'durak')}</span>

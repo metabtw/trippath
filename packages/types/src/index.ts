@@ -1,3 +1,4 @@
+export type RouteLocale = 'en' | 'tr'
 export type Experience = 'planned' | 'in_progress' | 'completed'
 export type Visibility = 'private' | 'public'
 export type Publication = 'draft' | 'published' | 'archived'
@@ -55,7 +56,7 @@ export interface TripSummary {
   city: string
   country: string
   experience: Experience
-  author: Pick<Profile, 'username' | 'displayName'>
+  author: Pick<Profile, 'username' | 'displayName'> | null
   dayCount: number
   stopCount: number
   budget: { totalMinor: number; perPersonMinor: number; currency: string; complete: boolean } | null
@@ -67,7 +68,7 @@ export interface PublicTrip extends TripSummary {
   endDate: string | null
   days: TripDay[]
   expenses: Expense[]
-  source: { slug: string; author: string } | null
+  source: { slug: string; author: string | null } | null
 }
 
 export interface PublicProfile {

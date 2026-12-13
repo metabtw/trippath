@@ -54,12 +54,14 @@ export default async function Details({ params, searchParams }: Props) {
         <p className="location-line"><MapPin size={17} aria-hidden />{trip.city}, {trip.country}</p>
         <h1>{trip.title}</h1>
         <div className="trip-byline">
-          <Link className="text-link" href={'/u/' + trip.author.username}>{trip.author.displayName}</Link>
+          {trip.author
+            ? <Link className="text-link" href={'/u/' + trip.author.username}>{trip.author.displayName}</Link>
+            : <span>{brand.name} · {text.guide}</span>}
           <span className={'status status-' + trip.experience}>{text[trip.experience]}</span>
           {date && <span>{date}{lastDate && ' – ' + lastDate}</span>}
         </div>
         {trip.description && <p className="trip-description">{trip.description}</p>}
-        {trip.source && <p className="source-line">{copy('Adapted from a route by', 'Kaynak rota')} <Link className="text-link" href={'/trip/' + encodeURIComponent(trip.source.slug)}>{trip.source.author}</Link></p>}
+        {trip.source && <p className="source-line">{copy('Adapted from a route by', 'Kaynak rota')} <Link className="text-link" href={'/trip/' + encodeURIComponent(trip.source.slug)}>{trip.source.author ?? brand.name}</Link></p>}
       </div>
       <div className="trip-header-icon"><Route size={56} strokeWidth={1.3} aria-hidden /></div>
     </header>
@@ -83,7 +85,9 @@ export default async function Details({ params, searchParams }: Props) {
     </div>
     <div className="trip-detail-grid">
       <section aria-labelledby="timeline-title">
-        <div className="section-heading"><h2 id="timeline-title">{text.timeline}</h2></div>
+        <div className="section-heading">
+          <div><h2 id="timeline-title">{text.timeline}</h2>{!trip.author && <p>{text.suggestedTimes}</p>}</div>
+        </div>
         {mapStyle && <RouteMap days={trip.days} styleUrl={mapStyle} label={copy('Route map', 'Rota haritası')}
           note={copy('Suggested connections between geolocated stops.', 'Konumlu duraklar arasındaki önerilen bağlantılar.')}
           unavailable={copy('The map is temporarily unavailable.', 'Haritaya şu anda ulaşılamıyor.')} />}

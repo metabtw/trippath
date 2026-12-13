@@ -80,7 +80,10 @@ export const publishSchema = draftSchema.refine(draft =>
 export const destinationKey = z.string().max(120).regex(/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u)
 export const usernameKey = z.string().regex(/^[a-z0-9_]{3,30}$/)
 
+export const routeLocale = z.enum(['en', 'tr']).default('en')
+
 export const listSchema = z.object({
+  locale: routeLocale,
   country: destinationKey.optional(),
   city: destinationKey.optional(),
   author: usernameKey.optional(),

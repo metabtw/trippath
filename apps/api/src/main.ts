@@ -4,7 +4,7 @@ import { APP_GUARD, NestFactory, HttpAdapterHost, Reflector } from '@nestjs/core
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags, DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { SkipThrottle, ThrottlerGuard, ThrottlerModule, getOptionsToken, getStorageToken } from '@nestjs/throttler'
-import { destinationKey, draftSchema, listSchema, profileSchema, usernameKey } from '@trippath/validation'
+import { destinationKey, draftSchema, listSchema, profileSchema, routeLocale, usernameKey } from '@trippath/validation'
 import { z } from 'zod'
 import { AuthGuard, UserId } from './auth.js'
 import { Database } from './database.js'
@@ -21,6 +21,7 @@ class PublicController {
   @Get('health') health() { return { status: 'ok' } }
 
   @Get('trips')
+  @ApiQuery({ name: 'locale', required: false, enum: ['en', 'tr'] })
   @ApiQuery({ name: 'q', required: false })
   @ApiQuery({ name: 'experience', required: false, enum: ['planned', 'in_progress', 'completed'] })
   @ApiQuery({ name: 'cursor', required: false })
@@ -45,7 +46,10 @@ class PublicController {
 
   @Get('trips/:slug')
   @ApiOperation({ summary: 'Read a public published route with public stops and expenses only' })
-  detail(@Param('slug') slug: string) { return this.trips.publicTrip(tripId(slug)) }
+  @ApiQuery({ name: 'locale', required: false, enum: ['en', 'tr'] })
+  detail(@Param('slug') slug: string, @Query('locale') locale: unknown) {
+    return this.trips.publicTrip(tripId(slug), parse(routeLocale, locale))
+  }
 }
 
 @ApiTags('Personal routes')
@@ -106,7 +110,9 @@ class PersonalController {
   finishTrip(@UserId() user: string, @Param('id') id: string) { return this.trips.completeTrip(user, tripId(id)) }
 
   @Post('trips/:id/remix')
-  remix(@UserId() user: string, @Param('id') id: string) { return this.trips.remix(user, tripId(id)) }
+  remix(@UserId() user: string, @Param('id') id: string, @Query('locale') locale: unknown) {
+    return this.trips.remix(user, tripId(id), parse(routeLocale, locale))
+  }
 
   @Get('me/saved')
   saved(@UserId() user: string, @Query() query: unknown) { return this.trips.list(parse(listSchema, query), user) }

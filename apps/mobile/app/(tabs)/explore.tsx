@@ -9,14 +9,14 @@ import { Button, Field, Screen, styles } from '../../components/ui'
 import { RouteCards } from '../../components/routes'
 
 export default function Explore() {
-  const { text, copy } = useMobile()
+  const { text, copy, locale } = useMobile()
   const [input, setInput] = useState('')
   const [q, setQuery] = useState('')
   const [experience, setExperience] = useState<Experience | undefined>()
   const results = useInfiniteQuery({
-    queryKey: ['public', 'trips', q, experience],
+    queryKey: ['public', 'trips', q, experience, locale],
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam, signal }) => listTrips(apiUrl, { q, experience, cursor: pageParam }, signal),
+    queryFn: ({ pageParam, signal }) => listTrips(apiUrl, { q, experience, cursor: pageParam, locale, limit: '18' }, signal),
     getNextPageParam: page => page.nextCursor ?? undefined,
   })
   return <Screen title={text.explore}>

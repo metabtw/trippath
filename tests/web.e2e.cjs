@@ -90,12 +90,20 @@ test('travelers verify email, publish a route, and independently save and remix 
   }
 })
 
-test('locale changes on the public landing page', async ({ page }) => {
+test('locale changes on the landing page and renders the guide in Turkish', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'See the world through their routes.' })).toBeVisible()
   await page.getByRole('button', { name: 'Türkçe' }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'tr')
   await expect(page.getByRole('heading', { name: 'Dünyayı onların rotalarıyla keşfet.' })).toBeVisible()
+  await page.goto('/explore')
+  await expect(page.getByRole('link', { name: /Trabzon turu/ })).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Rota ara' }).fill('Moskova')
+  await page.getByRole('button', { name: 'Ara', exact: true }).click()
+  await page.getByRole('link', { name: /Moskova turu/ }).click()
+  await expect(page.getByRole('heading', { name: /Moskova turu/, level: 1 })).toBeVisible()
+  await expect(page.getByText('TripPath · Hazır gezi planı')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Kızıl Meydan', exact: true })).toBeVisible()
 })
 
 test('a recovery link changes the account password', async ({ page }) => {

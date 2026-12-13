@@ -3,6 +3,7 @@ import { Linking, Share, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, readTrip } from '@trippath/api-client'
+import { brand } from '@trippath/config'
 import { categoryLabel } from '@trippath/localization'
 import { apiUrl, siteUrl } from '../../lib/environment'
 import { member } from '../../lib/data'
@@ -14,7 +15,7 @@ export default function Trip() {
   const { slug } = useLocalSearchParams<{ slug: string }>()
   const { locale, copy, text, session } = useMobile()
   const cache = useQueryClient()
-  const trip = useQuery({ queryKey: ['public', 'trip', slug], queryFn: ({ signal }) => readTrip(apiUrl, slug, signal) })
+  const trip = useQuery({ queryKey: ['public', 'trip', slug, locale], queryFn: ({ signal }) => readTrip(apiUrl, slug, signal, locale) })
   const savedKey = ['member', session?.user.id, 'saved-status', trip.data?.id]
   const saved = useQuery({
     queryKey: savedKey, enabled: Boolean(session && trip.data),
@@ -35,7 +36,7 @@ export default function Trip() {
     setBusy(true)
     try {
       if (type === 'remix') {
-        const remix = await member<{ id: string }>('/trips/' + trip.data.id + '/remix', { method: 'POST' })
+        const remix = await member<{ id: string }>('/trips/' + trip.data.id + '/remix?locale=' + locale, { method: 'POST' })
         void cache.invalidateQueries({ queryKey: ['member', session.user.id, 'trips'] })
         router.push({ pathname: '/draft/[id]', params: { id: remix.id } })
       } else {
@@ -65,9 +66,9 @@ export default function Trip() {
 
   const data = trip.data
   return <Screen back title={data.title} subtitle={data.city + ', ' + data.country}>
-    <Body>{data.author.displayName} · {text[data.experience]}</Body>
+    <Body>{data.author?.displayName ?? brand.name + ' · ' + text.guide} · {text[data.experience]}</Body>
     {data.description && <Body>{data.description}</Body>}
-    {data.source && <Button kind="plain" icon="git-branch-outline" label={copy('Original route by ', 'Kaynak rota · ') + data.source.author}
+    {data.source && <Button kind="plain" icon="git-branch-outline" label={copy('Original route by ', 'Kaynak rota · ') + (data.source.author ?? brand.name)}
       onPress={() => router.push({ pathname: '/trip/[slug]', params: { slug: data.source?.slug ?? '' } })} />}
     <View style={styles.row}>
       <Button label={text.remix} icon="git-branch-outline" onPress={() => void action('remix')} disabled={busy} />
@@ -86,6 +87,7 @@ export default function Trip() {
       {!data.budget.complete && <Body>{copy('Partial total based on shared expenses.', 'Paylaşılan harcamalara göre kısmi toplam.')}</Body>}
     </Panel>}
     <Heading>{text.timeline}</Heading>
+    {!data.author && <Body>{text.suggestedTimes}</Body>}
     {data.days.map((day, index) => <Panel key={day.id}>
       <Heading>{text.day} {index + 1}{day.title ? ' · ' + day.title : ''}</Heading>
       {day.stops.map(stop => <View key={stop.id} style={styles.section}>

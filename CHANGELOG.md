@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Türkiye’den 5 ve diğer ülkelerden 10 İngilizce ve Türkçe hazır gezi planı eklendi.
+
 - pnpm çalışma alanı, Next.js, Expo Router, NestJS, Drizzle ve PostGIS migration altyapısı kuruldu.
 - Supabase Auth ile e-posta kaydı, doğrulama, giriş ve parola sıfırlama eklendi.
 - Özel rota taslakları, gün ve durak sıralaması, kişisel durak puanı, harcama dökümü, yayınlama ve yayından kaldırma eklendi.
