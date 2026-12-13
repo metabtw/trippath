@@ -1,0 +1,35 @@
+{
+  "name": "@trippath/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node ../../infrastructure/run-with-env.cjs ./node_modules/next/dist/bin/next dev -H 0.0.0.0 --webpack",
+    "build": "node ../../infrastructure/run-with-env.cjs ./node_modules/next/dist/bin/next build --webpack",
+    "start": "node ../../infrastructure/run-with-env.cjs ./node_modules/next/dist/bin/next start -H 0.0.0.0",
+    "typecheck": "node ./node_modules/next/dist/bin/next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@trippath/api-client": "workspace:*",
+    "@trippath/config": "workspace:*",
+    "@trippath/design-tokens": "workspace:*",
+    "@trippath/localization": "workspace:*",
+    "@trippath/types": "workspace:*",
+    "@trippath/validation": "workspace:*",
+    "lucide-react": "1.90.0",
+    "next": "16.5.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource-variable/newsreader": "5.3.1",
+    "maplibre-gl": "6.22.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0"
+  }
+}

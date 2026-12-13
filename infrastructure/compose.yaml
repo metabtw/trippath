@@ -1,0 +1,58 @@
+name: trippath
+services:
+  database:
+    image: postgis/postgis:17-3.5-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:54322:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./auth/init.sql:/docker-entrypoint-initdb.d/20-auth.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  auth:
+    image: supabase/gotrue:v2.185.0
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      API_EXTERNAL_URL: http://localhost:54321/auth/v1
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      GOTRUE_SITE_URL: ${TRIPPATH_SITE_URL:-http://localhost:3000}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@database:5432/postgres?sslmode=disable&search_path=auth,public
+      GOTRUE_DB_NAMESPACE: auth
+      GOTRUE_JWT_SECRET: ${GOTRUE_JWT_SECRET:?Generate a development signing secret}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: 'true'
+      GOTRUE_MAILER_AUTOCONFIRM: 'false'
+      NO_PROXY: gateway,database,mail,localhost,127.0.0.1
+      no_proxy: gateway,database,mail,localhost,127.0.0.1
+      GOTRUE_RATE_LIMIT_EMAIL_SENT: 100
+      GOTRUE_SMTP_MAX_FREQUENCY: 1s
+      GOTRUE_SMTP_HOST: mail
+      GOTRUE_SMTP_PORT: 1025
+      GOTRUE_SMTP_ADMIN_EMAIL: auth@trippath.test
+      GOTRUE_SMTP_SENDER_NAME: TripPath
+      GOTRUE_MAILER_TEMPLATES_CONFIRMATION: http://gateway/confirmation.html
+      GOTRUE_MAILER_TEMPLATES_RECOVERY: http://gateway/recovery.html
+  gateway:
+    image: nginx:1.28-alpine
+    ports:
+      - "127.0.0.1:54321:80"
+    volumes:
+      - ./auth/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./auth/confirmation.html:/usr/share/nginx/html/confirmation.html:ro
+      - ./auth/recovery.html:/usr/share/nginx/html/recovery.html:ro
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:54324:8025"
+volumes:
+  pg_data:

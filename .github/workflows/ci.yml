@@ -1,0 +1,42 @@
+name: Verify TripPath
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+      - run: npm install --global pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm setup:local
+      - run: docker compose --env-file .env -f infrastructure/compose.yaml up -d --wait
+      - run: pnpm db:migrate
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Start services and verify real application flows
+        run: |
+          pnpm --filter @trippath/api start > /tmp/trippath-api.log 2>&1 &
+          pnpm --filter @trippath/web start > /tmp/trippath-web.log 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors --max-time 4 http://127.0.0.1:54321/auth/v1/health
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors --max-time 4 http://127.0.0.1:4000/api/v1/health
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors --max-time 4 http://localhost:3000/ > /dev/null
+          pnpm test:integration
+          pnpm test:e2e
+      - name: Export Android and iOS bundles
+        run: pnpm --filter @trippath/mobile export --platform all
+      - name: Build the API container
+        run: docker build -f infrastructure/api.Dockerfile -t trippath-api:ci .
